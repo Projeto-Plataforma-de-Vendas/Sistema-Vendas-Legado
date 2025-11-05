@@ -1,0 +1,205 @@
+{% extends 'base.html' %}
+
+{% block title %}Histórico de Compras - Sistema de Vendas{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="bi bi-clock-history"></i> Relatório de Compras por Cliente</h1>
+        <a href="{% url 'sales:list' %}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Voltar para Vendas
+        </a>
+    </div>
+    
+    <!-- Filtros de Busca -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="bi bi-funnel"></i> Filtros de Busca</h5>
+        </div>
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <label for="search" class="form-label">Buscar Cliente</label>
+                    <input type="text" name="search" id="search" class="form-control" 
+                           placeholder="Nome ou CPF..." value="{{ filtros.search }}">
+                </div>
+                <div class="col-md-3">
+                    <label for="cliente" class="form-label">Cliente</label>
+                    <select name="cliente" id="cliente" class="form-select">
+                        <option value="">Todos os Clientes</option>
+                        {% for cliente in clientes %}
+                            <option value="{{ cliente.id }}" {% if filtros.cliente == cliente.id|stringformat:"s" %}selected{% endif %}>
+                                {{ cliente.nome }} - {{ cliente.cpf }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label for="data_inicio" class="form-label">Data Início</label>
+                    <input type="date" name="data_inicio" id="data_inicio" class="form-control" 
+                           value="{{ filtros.data_inicio }}">
+                </div>
+                <div class="col-md-2">
+                    <label for="data_fim" class="form-label">Data Fim</label>
+                    <input type="date" name="data_fim" id="data_fim" class="form-control" 
+                           value="{{ filtros.data_fim }}">
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary me-2">
+                        <i class="bi bi-search"></i> Buscar
+                    </button>
+                    <a href="{% url 'sales:historico_compras' %}" class="btn btn-secondary">
+                        <i class="bi bi-x-circle"></i> Limpar
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Estatísticas -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <i class="bi bi-cart-check"></i> Total de Compras
+                    </h5>
+                    <h2>{{ total_compras }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <i class="bi bi-cash-stack"></i> Valor Total
+                    </h5>
+                    <h2>R$ {{ total_vendas|floatformat:2 }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Lista de Compras -->
+    <div class="card">
+        <div class="card-header bg-light">
+            <h5 class="mb-0"><i class="bi bi-list-ul"></i> Histórico de Compras</h5>
+        </div>
+        <div class="card-body">
+            {% if vendas %}
+                {% for venda in vendas %}
+                <div class="card mb-3 shadow-sm">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="mb-0">
+                                <i class="bi bi-receipt"></i> Venda #{{ venda.id }}
+                                <span class="badge bg-primary">{{ venda.data_venda|date:"d/m/Y" }}</span>
+                            </h5>
+                            <small class="text-muted">
+                                <i class="bi bi-person"></i> 
+                                <a href="{% url 'sales:historico_compras_cliente' venda.cliente.id %}" class="text-decoration-none">
+                                    {{ venda.cliente.nome }}
+                                </a>
+                                - CPF: {{ venda.cliente.cpf }}
+                            </small>
+                        </div>
+                        <div class="text-end">
+                            <h4 class="text-success mb-0">R$ {{ venda.total_venda|floatformat:2 }}</h4>
+                            <a href="{% url 'sales:detail' venda.id %}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i> Detalhes
+                            </a>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <h6 class="mb-3"><i class="bi bi-box"></i> Produtos Comprados:</h6>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Produto</th>
+                                        <th class="text-center">Quantidade</th>
+                                        <th class="text-end">Preço Unit.</th>
+                                        <th class="text-end">Subtotal</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in venda.itens.all %}
+                                    <tr>
+                                        <td>{{ item.produto.descricao }}</td>
+                                        <td class="text-center">{{ item.qtd }}</td>
+                                        <td class="text-end">R$ {{ item.produto.preco|floatformat:2 }}</td>
+                                        <td class="text-end"><strong>R$ {{ item.subtotal|floatformat:2 }}</strong></td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                                <tfoot class="table-light">
+                                    <tr>
+                                        <td colspan="3" class="text-end"><strong>Total:</strong></td>
+                                        <td class="text-end"><strong class="text-success">R$ {{ venda.total_venda|floatformat:2 }}</strong></td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                        {% if venda.observacoes %}
+                        <div class="alert alert-info mt-2 mb-0">
+                            <strong><i class="bi bi-info-circle"></i> Observações:</strong> {{ venda.observacoes }}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+                
+                <!-- Paginação -->
+                {% if is_paginated %}
+                <nav aria-label="Navegação de páginas">
+                    <ul class="pagination justify-content-center">
+                        {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page=1{% if filtros.cliente %}&cliente={{ filtros.cliente }}{% endif %}{% if filtros.data_inicio %}&data_inicio={{ filtros.data_inicio }}{% endif %}{% if filtros.data_fim %}&data_fim={{ filtros.data_fim }}{% endif %}{% if filtros.search %}&search={{ filtros.search }}{% endif %}">Primeira</a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if filtros.cliente %}&cliente={{ filtros.cliente }}{% endif %}{% if filtros.data_inicio %}&data_inicio={{ filtros.data_inicio }}{% endif %}{% if filtros.data_fim %}&data_fim={{ filtros.data_fim }}{% endif %}{% if filtros.search %}&search={{ filtros.search }}{% endif %}">Anterior</a>
+                        </li>
+                        {% endif %}
+                        
+                        <li class="page-item active">
+                            <span class="page-link">Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}</span>
+                        </li>
+                        
+                        {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if filtros.cliente %}&cliente={{ filtros.cliente }}{% endif %}{% if filtros.data_inicio %}&data_inicio={{ filtros.data_inicio }}{% endif %}{% if filtros.data_fim %}&data_fim={{ filtros.data_fim }}{% endif %}{% if filtros.search %}&search={{ filtros.search }}{% endif %}">Próxima</a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if filtros.cliente %}&cliente={{ filtros.cliente }}{% endif %}{% if filtros.data_inicio %}&data_inicio={{ filtros.data_inicio }}{% endif %}{% if filtros.data_fim %}&data_fim={{ filtros.data_fim }}{% endif %}{% if filtros.search %}&search={{ filtros.search }}{% endif %}">Última</a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+            {% else %}
+                <div class="alert alert-info text-center">
+                    <i class="bi bi-info-circle"></i> Nenhuma compra encontrada com os filtros selecionados.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .card-header h5 {
+        margin-bottom: 0;
+    }
+    
+    .table tbody tr:hover {
+        background-color: #f8f9fa;
+    }
+    
+    .badge {
+        font-size: 0.9rem;
+        padding: 0.4em 0.8em;
+    }
+</style>
+{% endblock %}

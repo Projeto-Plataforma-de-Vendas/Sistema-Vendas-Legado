@@ -1,0 +1,263 @@
+{% extends 'base.html' %}
+
+{% block title %}Histórico de Compras - {{ cliente.nome }} - Sistema de Vendas{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Cabeçalho com Info do Cliente -->
+    <div class="card mb-4 shadow">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="mb-2">
+                        <i class="bi bi-person-circle text-primary"></i> {{ cliente.nome }}
+                    </h1>
+                    <p class="mb-1"><strong>CPF:</strong> {{ cliente.cpf }}</p>
+                    <p class="mb-1"><strong>Email:</strong> {{ cliente.email|default:"Não informado" }}</p>
+                    <p class="mb-1"><strong>Telefone:</strong> {{ cliente.telefone|default:"Não informado" }}</p>
+                    {% if cliente.endereco %}
+                    <p class="mb-0">
+                        <strong>Endereço:</strong> 
+                        {{ cliente.endereco }}, {{ cliente.numero }} - {{ cliente.bairro }}<br>
+                        {{ cliente.cidade }} - {{ cliente.estado }}, CEP: {{ cliente.cep }}
+                    </p>
+                    {% endif %}
+                </div>
+                <div class="col-md-4 text-end">
+                    <a href="{% url 'sales:historico_compras' %}" class="btn btn-secondary mb-2">
+                        <i class="bi bi-arrow-left"></i> Voltar
+                    </a>
+                    <a href="{% url 'customers:update' cliente.id %}" class="btn btn-primary mb-2">
+                        <i class="bi bi-pencil"></i> Editar Cliente
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Estatísticas do Cliente -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card bg-primary text-white">
+                <div class="card-body text-center">
+                    <h5 class="card-title">
+                        <i class="bi bi-cart-check"></i> Total de Compras
+                    </h5>
+                    <h2 class="mb-0">{{ total_compras }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-success text-white">
+                <div class="card-body text-center">
+                    <h5 class="card-title">
+                        <i class="bi bi-cash-stack"></i> Total Gasto
+                    </h5>
+                    <h2 class="mb-0">R$ {{ total_gasto|floatformat:2 }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-info text-white">
+                <div class="card-body text-center">
+                    <h5 class="card-title">
+                        <i class="bi bi-calendar-event"></i> Última Compra
+                    </h5>
+                    <h2 class="mb-0">
+                        {% if ultima_compra %}
+                            {{ ultima_compra|date:"d/m/Y" }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </h2>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Histórico de Compras -->
+    <div class="card shadow">
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0"><i class="bi bi-clock-history"></i> Histórico de Compras</h4>
+        </div>
+        <div class="card-body">
+            {% if vendas %}
+                {% for venda in vendas %}
+                <div class="card mb-3 border">
+                    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                        <div>
+                            <h5 class="mb-1">
+                                <i class="bi bi-receipt"></i> Venda #{{ venda.id }}
+                            </h5>
+                            <small class="text-muted">
+                                <i class="bi bi-calendar"></i> {{ venda.data_venda|date:"d/m/Y H:i" }}
+                            </small>
+                        </div>
+                        <div class="text-end">
+                            <h4 class="text-success mb-1">R$ {{ venda.total_venda|floatformat:2 }}</h4>
+                            <a href="{% url 'sales:detail' venda.id %}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-eye"></i> Ver Detalhes
+                            </a>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <h6 class="mb-3"><i class="bi bi-box-seam"></i> Produtos:</h6>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Produto</th>
+                                        <th>Fornecedor</th>
+                                        <th class="text-center">Quantidade</th>
+                                        <th class="text-end">Preço Unit.</th>
+                                        <th class="text-end">Subtotal</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in venda.itens.all %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ item.produto.descricao }}</strong>
+                                        </td>
+                                        <td>
+                                            <small class="text-muted">{{ item.produto.fornecedor.nome }}</small>
+                                        </td>
+                                        <td class="text-center">
+                                            <span class="badge bg-secondary">{{ item.qtd }}</span>
+                                        </td>
+                                        <td class="text-end">R$ {{ item.produto.preco|floatformat:2 }}</td>
+                                        <td class="text-end">
+                                            <strong>R$ {{ item.subtotal|floatformat:2 }}</strong>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                                <tfoot class="table-light">
+                                    <tr>
+                                        <td colspan="4" class="text-end"><strong>Total da Venda:</strong></td>
+                                        <td class="text-end">
+                                            <strong class="text-success fs-5">R$ {{ venda.total_venda|floatformat:2 }}</strong>
+                                        </td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                        {% if venda.observacoes %}
+                        <div class="alert alert-info mt-3 mb-0">
+                            <strong><i class="bi bi-info-circle"></i> Observações:</strong><br>
+                            {{ venda.observacoes }}
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+                
+                <!-- Paginação -->
+                {% if is_paginated %}
+                <nav aria-label="Navegação de páginas" class="mt-4">
+                    <ul class="pagination justify-content-center">
+                        {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page=1">Primeira</a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Anterior</a>
+                        </li>
+                        {% endif %}
+                        
+                        <li class="page-item active">
+                            <span class="page-link">
+                                Página {{ page_obj.number }} de {{ page_obj.paginator.num_pages }}
+                            </span>
+                        </li>
+                        
+                        {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}">Próxima</a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}">Última</a>
+                        </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% endif %}
+            {% else %}
+                <div class="alert alert-warning text-center">
+                    <i class="bi bi-exclamation-triangle"></i> 
+                    Este cliente ainda não realizou nenhuma compra.
+                </div>
+                <div class="text-center">
+                    <a href="{% url 'sales:create' %}" class="btn btn-primary">
+                        <i class="bi bi-cart-plus"></i> Realizar Nova Venda
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Resumo Geral -->
+    {% if vendas %}
+    <div class="card mt-4 shadow">
+        <div class="card-header bg-secondary text-white">
+            <h5 class="mb-0"><i class="bi bi-graph-up"></i> Resumo do Cliente</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="text-center p-3 border rounded">
+                        <h6 class="text-muted">Ticket Médio</h6>
+                        <h4 class="text-primary">R$ {{ total_gasto|floatformat:2|div:total_compras|floatformat:2 }}</h4>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center p-3 border rounded">
+                        <h6 class="text-muted">Total de Compras</h6>
+                        <h4 class="text-info">{{ total_compras }}</h4>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center p-3 border rounded">
+                        <h6 class="text-muted">Total Gasto</h6>
+                        <h4 class="text-success">R$ {{ total_gasto|floatformat:2 }}</h4>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center p-3 border rounded">
+                        <h6 class="text-muted">Última Compra</h6>
+                        <h4 class="text-warning">
+                            {% if ultima_compra %}
+                                {{ ultima_compra|date:"d/m/Y" }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .card {
+        transition: transform 0.2s;
+    }
+    
+    .card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+    }
+    
+    .table tbody tr:hover {
+        background-color: #f8f9fa;
+    }
+    
+    .badge {
+        font-size: 0.85rem;
+    }
+</style>
+{% endblock %}

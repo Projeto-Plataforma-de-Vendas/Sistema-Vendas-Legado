@@ -11,6 +11,7 @@ from datetime import datetime
 from .models import Venda, ItemVenda
 from .forms import VendaForm, ItemVendaFormSet, VendaSearchForm
 from inventory.models import Produto
+from customers.models import Cliente
 
 
 class VendaListView(LoginRequiredMixin, ListView):
@@ -182,3 +183,98 @@ class TotalVendaView(LoginRequiredMixin, View):
             'vendas': vendas.select_related('cliente'),
         }
         return render(request, self.template_name, context)
+
+
+class HistoricoComprasView(LoginRequiredMixin, ListView):
+    """
+    View purchase history by customer
+    Shows all purchases made by each customer with products, dates and values
+    """
+    model = Venda
+    template_name = 'sales/historico_compras.html'
+    context_object_name = 'vendas'
+    paginate_by = 20
+    
+    def get_queryset(self):
+        queryset = Venda.objects.select_related('cliente').prefetch_related(
+            'itens__produto'
+        )
+        
+        # Filtros
+        cliente_id = self.request.GET.get('cliente')
+        data_inicio = self.request.GET.get('data_inicio')
+        data_fim = self.request.GET.get('data_fim')
+        search = self.request.GET.get('search', '').strip()
+        
+        if cliente_id:
+            queryset = queryset.filter(cliente_id=cliente_id)
+        
+        if data_inicio:
+            queryset = queryset.filter(data_venda__gte=data_inicio)
+        
+        if data_fim:
+            queryset = queryset.filter(data_venda__lte=data_fim)
+        
+        if search:
+            queryset = queryset.filter(
+                Q(cliente__nome__icontains=search) |
+                Q(cliente__cpf__icontains=search)
+            )
+        
+        return queryset.order_by('-data_venda', '-id')
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        
+        # Import Cliente for dropdown
+        from customers.models import Cliente
+        context['clientes'] = Cliente.objects.all().order_by('nome')
+        
+        # Estatísticas
+        vendas = self.get_queryset()
+        context['total_vendas'] = vendas.aggregate(total=Sum('total_venda'))['total'] or 0
+        context['total_compras'] = vendas.count()
+        
+        # Manter filtros
+        context['filtros'] = {
+            'cliente': self.request.GET.get('cliente', ''),
+            'data_inicio': self.request.GET.get('data_inicio', ''),
+            'data_fim': self.request.GET.get('data_fim', ''),
+            'search': self.request.GET.get('search', ''),
+        }
+        
+        return context
+
+
+class HistoricoComprasClienteView(LoginRequiredMixin, DetailView):
+    """
+    View detailed purchase history for a specific customer
+    """
+    model = Cliente
+    template_name = 'sales/historico_compras_cliente.html'
+    context_object_name = 'cliente'
+    
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        
+        cliente = self.get_object()
+        vendas = Venda.objects.filter(cliente=cliente).prefetch_related(
+            'itens__produto'
+        ).order_by('-data_venda', '-id')
+        
+        # Paginação
+        from django.core.paginator import Paginator
+        paginator = Paginator(vendas, 10)
+        page_number = self.request.GET.get('page')
+        page_obj = paginator.get_page(page_number)
+        
+        context['vendas'] = page_obj
+        context['page_obj'] = page_obj
+        context['is_paginated'] = page_obj.has_other_pages()
+        
+        # Estatísticas do cliente
+        context['total_gasto'] = vendas.aggregate(total=Sum('total_venda'))['total'] or 0
+        context['total_compras'] = vendas.count()
+        context['ultima_compra'] = vendas.first().data_venda if vendas.exists() else None
+        
+        return context

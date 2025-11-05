@@ -8,7 +8,7 @@ class Produto(models.Model):
     Product model - equivalent to model/Produto.java
     Maps to tb_produtos table
     """
-    descricao = models.CharField('Descrição', max_length=100)
+    descricao = models.CharField('Descrição', max_length=191)
     preco = models.DecimalField('Preço', max_digits=10, decimal_places=2)
     qtd_estoque = models.IntegerField('Quantidade em Estoque')
     estoque_minimo = models.IntegerField('Estoque Mínimo', default=10)  # NOVO

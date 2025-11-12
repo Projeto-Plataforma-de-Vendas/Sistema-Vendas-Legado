@@ -5,3 +5,4 @@ requests
 Pillow
 django-crispy-forms
 crispy-bootstrap5
+pylint

@@ -1,4 +1,5 @@
 from django.contrib.auth import authenticate, login, logout
+from django.conf import settings
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.shortcuts import render, redirect
 from django.views import View
@@ -17,7 +18,11 @@ class LoginView(View):
     template_name = 'core/login.html'
     
     def get(self, request):
-        if request.user.is_authenticated:
+        # If user is already authenticated, normally we redirect to dashboard.
+        # However some links (ex: from register) may want to force the login
+        # form to be displayed even when a session exists. Honor a `?force=1`
+        # query parameter to bypass the automatic redirect.
+        if request.user.is_authenticated and not request.GET.get('force'):
             return redirect('core:dashboard')
         return render(request, self.template_name)
     
@@ -40,9 +45,22 @@ class LogoutView(View):
     """Logout view"""
     
     def get(self, request):
+        # Perform a robust logout: call Django logout, flush the session and
+        # delete session-related cookies from the response to avoid the
+        # browser reusing stale session data.
         logout(request)
+        try:
+            request.session.flush()
+        except Exception:
+            # If session was already cleared, ignore
+            pass
+
         messages.info(request, 'Você saiu do sistema.')
-        return redirect('core:login')
+        response = redirect('core:login')
+        # Remove session and csrf cookies from the client
+        response.delete_cookie(settings.SESSION_COOKIE_NAME)
+        response.delete_cookie('csrftoken')
+        return response
 
 
 class DashboardView(LoginRequiredMixin, View):

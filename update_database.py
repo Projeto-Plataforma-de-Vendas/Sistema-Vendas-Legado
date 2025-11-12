@@ -1,6 +1,9 @@
-"""
-Script to update database schema for inventory improvements
-"""
+# pylint: skip-file
+"""Script para atualizar o banco de dados."""
+
+from django.db import connection
+# pylint: disable=duplicate-code, broad-exception-caught
+
 import os
 import django
 

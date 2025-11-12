@@ -1,0 +1,12 @@
+[MESSAGES CONTROL]
+disable=
+    C0114,  # missing-module-docstring
+    C0115,  # missing-class-docstring
+    C0116,  # missing-function-docstring
+    R0903,  # too-few-public-methods
+    R0901,  # too-many-ancestors
+    C0303,  # trailing-whitespace
+    C0301,  # line-too-long
+    E1101,  # no-member (muito comum em Django ORM)
+    W0611,  # unused-import
+    C0103,  # invalid-name

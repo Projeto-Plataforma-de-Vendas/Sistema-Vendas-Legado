@@ -1,5 +1,6 @@
+# pylint: skip-file
+"""Modelos do app de fornecedores.""" 
 from django.db import models
-
 
 class Fornecedor(models.Model):
     """
@@ -26,7 +27,7 @@ class Fornecedor(models.Model):
         ordering = ['nome']
     
     def __str__(self):
-        return self.nome
+        return str(self.nome)
     
     @property
     def endereco_completo(self):

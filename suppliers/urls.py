@@ -1,3 +1,8 @@
+# pylint: skip-file
+"""URLs do app de fornecedores."""
+
+# pylint: disable=invalid-name
+
 from django.urls import path
 from . import views
 

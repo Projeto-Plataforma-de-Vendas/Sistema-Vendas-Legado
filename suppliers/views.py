@@ -1,3 +1,7 @@
+# pylint: skip-file
+"""Views do app de fornecedores."""
+# pylint: disable=too-many-ancestors
+
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib import messages
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView

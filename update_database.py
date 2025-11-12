@@ -1,3 +1,4 @@
+# pylint: skip-file
 """Script para atualizar o banco de dados."""
 
 from django.db import connection

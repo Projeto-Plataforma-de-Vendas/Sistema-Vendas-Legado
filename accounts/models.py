@@ -22,15 +22,17 @@ class Funcionario(models.Model):
     # using Django's User.password for authentication
     cargo = models.CharField('Cargo', max_length=100)
     nivel_acesso = models.CharField('Nível de Acesso', max_length=50)
-    telefone = models.CharField('Telefone', max_length=30)
-    celular = models.CharField('Celular', max_length=30)
-    cep = models.CharField('CEP', max_length=100)
-    endereco = models.CharField('Endereço', max_length=255)
-    numero = models.IntegerField('Número')
+    telefone = models.CharField('Telefone', max_length=30, blank=True)
+    celular = models.CharField('Celular', max_length=30, blank=True)
+    cep = models.CharField('CEP', max_length=100, blank=True)
+    endereco = models.CharField('Endereço', max_length=255, blank=True)
+    numero = models.IntegerField('Número', blank=True, null=True)
     complemento = models.CharField('Complemento', max_length=200, blank=True)
-    bairro = models.CharField('Bairro', max_length=100)
-    cidade = models.CharField('Cidade', max_length=100)
-    estado = models.CharField('Estado', max_length=2)
+    bairro = models.CharField('Bairro', max_length=100, blank=True)
+    cidade = models.CharField('Cidade', max_length=100, blank=True)
+    estado = models.CharField('Estado', max_length=2, blank=True)
+    salario = models.DecimalField(max_digits=10, decimal_places=2, blank=True, null=True)
+    data_admissao = models.DateField(blank=True, null=True)
     
     class Meta:
         db_table = 'tb_funcionarios'

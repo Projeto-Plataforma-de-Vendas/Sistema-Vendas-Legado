@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.views.generic import ListView, CreateView, UpdateView, DeleteView
 from django.urls import reverse_lazy
 from django.db.models import Q
+from django.db import IntegrityError
 from django.shortcuts import render, redirect
 from django.contrib.auth.views import LoginView as DjangoLoginView, LogoutView as DjangoLogoutView
 from .forms import UserRegisterForm
@@ -49,12 +50,32 @@ class FuncionarioCreateView(LoginRequiredMixin, CreateView):
     success_url = LIST_URL
     
     def form_valid(self, form):
-        response = super().form_valid(form)
-        messages.success(
-            self.request,
-            'Funcionário cadastrado com sucesso e credenciais geradas.'
-        )
+        try:
+            response = super().form_valid(form)
+        except IntegrityError as exc:
+            # DB-level error (e.g., unique constraint) — show friendly message
+            messages.error(self.request, 'Erro ao salvar funcionário: conflito no banco de dados.')
+            # For debugging, attach the exception message to non-field errors
+            form.add_error(None, str(exc))
+            return self.form_invalid(form)
+
+        messages.success(self.request, 'Funcionário cadastrado com sucesso.')
         return response
+
+    def form_invalid(self, form):
+        # Aggregate form errors into a single user-visible message and keep field errors
+        msgs = []
+        for field, errors in form.errors.items():
+            for err in errors:
+                if field == '__all__':
+                    msgs.append(f'{err}')
+                else:
+                    msgs.append(f'{field}: {err}')
+        if msgs:
+            messages.error(self.request, 'Não foi possível salvar: ' + '; '.join(msgs))
+        else:
+            messages.error(self.request, 'Não foi possível salvar o funcionário. Verifique os dados.')
+        return super().form_invalid(form)
 
 
 class FuncionarioUpdateView(LoginRequiredMixin, UpdateView):
@@ -65,7 +86,13 @@ class FuncionarioUpdateView(LoginRequiredMixin, UpdateView):
     success_url = LIST_URL
     
     def form_valid(self, form):
-        response = super().form_valid(form)
+        try:
+            response = super().form_valid(form)
+        except IntegrityError as exc:
+            messages.error(self.request, 'Erro ao atualizar funcionário: conflito no banco de dados.')
+            form.add_error(None, str(exc))
+            return self.form_invalid(form)
+
         messages.success(self.request, 'Funcionário atualizado com sucesso!')
         generated_password = getattr(form, 'generated_password', None)
         if generated_password:
@@ -75,6 +102,20 @@ class FuncionarioUpdateView(LoginRequiredMixin, UpdateView):
                 f'Senha temporária: {generated_password}'
             )
         return response
+
+    def form_invalid(self, form):
+        msgs = []
+        for field, errors in form.errors.items():
+            for err in errors:
+                if field == '__all__':
+                    msgs.append(f'{err}')
+                else:
+                    msgs.append(f'{field}: {err}')
+        if msgs:
+            messages.error(self.request, 'Não foi possível atualizar: ' + '; '.join(msgs))
+        else:
+            messages.error(self.request, 'Não foi possível atualizar o funcionário. Verifique os dados.')
+        return super().form_invalid(form)
 
 
 class FuncionarioDeleteView(LoginRequiredMixin, DeleteView):

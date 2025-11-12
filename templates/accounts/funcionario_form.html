@@ -1,36 +1,204 @@
-{% extends 'base.html' %}
-{% load crispy_forms_tags %}
+<!DOCTYPE html>
+{% load static %}
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Cadastro de Funcionário</title>
+  <link rel="stylesheet" href="{% static 'css/funcionario.css' %}">
+</head>
+<body>
 
-{% block title %}{% if object %}Editar{% else %}Cadastrar{% endif %} Funcionário{% endblock %}
+  <div class="card">
+    <form method="post">
+      {% csrf_token %}
 
-{% block content %}
-<div class="container">
-    <div class="row justify-content-center">
-        <div class="col-md-10">
-            <div class="card">
-                <div class="card-header">
-                    <h3>{% if object %}Editar{% else %}Cadastrar{% endif %} Funcionário</h3>
-                </div>
-                <div class="card-body">
-                    <form method="post">
-                        {% csrf_token %}
-                        {{ form.as_p }}
-                        <div class="d-flex gap-2">
-                            <button type="submit" class="btn btn-primary">
-                                <i class="bi bi-save"></i> Salvar
-                            </button>
-                            <a href="{% url 'accounts:list' %}" class="btn btn-secondary">
-                                <i class="bi bi-x-circle"></i> Cancelar
-                            </a>
-                        </div>
-                    </form>
-                </div>
-            </div>
+      {{ form.non_field_errors }}
+
+      {# Render credentials fields when present in the form (create/update) #}
+      {% if 'username' in form.fields %}
+      <div class="form-grid">
+        <div>
+          <label for="username">Nome do Funcionário *</label>
+          {{ form.username }}
+          {{ form.username.errors }}
         </div>
-    </div>
-</div>
-{% endblock %}
+        {% if 'password1' in form.fields %}
+        <div>
+          <label for="password1">Senha *</label>
+          {{ form.password1 }}
+          {{ form.password1.errors }}
+        </div>
+        {% endif %}
+      </div>
 
-{% block extra_js %}
-<script src="/static/js/cep.js"></script>
-{% endblock %}
+      {% if 'password2' in form.fields %}
+      <div class="form-grid">
+        <div>
+          <label for="password2">Confirmar Senha *</label>
+          {{ form.password2 }}
+          {{ form.password2.errors }}
+        </div>
+        <div>
+          <label for="data_admissao">Data de Admissão *</label>
+          {{ form.data_admissao }}
+          {{ form.data_admissao.errors }}
+        </div>
+      </div>
+      {% endif %}
+      {% endif %}
+
+      <!-- Linha 1 -->
+      <div class="form-grid">
+        <div>
+          <label for="nome">Nome Completo *</label>
+          {{ form.nome }}
+          {{ form.nome.errors }}
+        </div>
+
+        <div>
+          <label for="email">E-mail Corporativo *</label>
+          {{ form.email }}
+          {{ form.email.errors }}
+        </div>
+      </div>
+
+      <!-- Linha 2 -->
+      <div class="form-grid">
+        <div>
+          <label for="telefone">Telefone (opcional)</label>
+          {{ form.telefone }}
+          {{ form.telefone.errors }}
+        </div>
+
+        <div>
+          <label for="cpf">CPF *</label>
+          {{ form.cpf }}
+          {{ form.cpf.errors }}
+        </div>
+      </div>
+
+      <!-- Linha 3 -->
+      <div class="form-grid">
+        <div>
+          <label for="rg">RG *</label>
+          {{ form.rg }}
+          {{ form.rg.errors }}
+        </div>
+
+        <div>
+          <label for="cargo">Cargo *</label>
+          {{ form.cargo }}
+          {{ form.cargo.errors }}
+        </div>
+      </div>
+
+      <!-- Linha 4 -->
+      <div class="form-grid">
+        <div>
+          <label for="nivel_acesso">Departamento *</label>
+          {{ form.nivel_acesso }}
+          {{ form.nivel_acesso.errors }}
+        </div>
+
+        <div>
+          <label for="salario">Salário</label>
+          {{ form.salario }}
+          {{ form.salario.errors }}
+        </div>
+      </div>
+
+      <!-- Linha 5 removed (data_admissao rendered beside password2 above) -->
+
+      <!-- Endereço e contatos (campos obrigatórios) -->
+      <h4>Endereço</h4>
+      <div class="form-grid">
+        <div>
+          <label for="cep">CEP</label>
+          {{ form.cep }}
+          {{ form.cep.errors }}
+        </div>
+        <div>
+          <label for="endereco">Endereço</label>
+          {{ form.endereco }}
+          {{ form.endereco.errors }}
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div>
+          <label for="numero">Número</label>
+          {{ form.numero }}
+          {{ form.numero.errors }}
+        </div>
+        <div>
+          <label for="complemento">Complemento</label>
+          {{ form.complemento }}
+          {{ form.complemento.errors }}
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div>
+          <label for="bairro">Bairro</label>
+          {{ form.bairro }}
+          {{ form.bairro.errors }}
+        </div>
+        <div>
+          <label for="cidade">Cidade</label>
+          {{ form.cidade }}
+          {{ form.cidade.errors }}
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div>
+          <label for="estado">Estado</label>
+          {{ form.estado }}
+          {{ form.estado.errors }}
+        </div>
+        <div>
+          <label for="celular">Celular</label>
+          {{ form.celular }}
+          {{ form.celular.errors }}
+        </div>
+      </div>
+
+      <!-- Botões: só Salvar + Cancelar (Editar/Excluir removidos conforme solicitado) -->
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Salvar</button>
+        <a href="{% url 'accounts:list' %}" class="btn btn-secondary">Cancelar</a>
+      </div>
+
+    </form>
+  </div>
+
+  <!-- discrete toast element -->
+  <div id="form-toast" class="toast-discreet" role="status" aria-live="polite"></div>
+
+  <script>
+    (function(){
+      const form = document.querySelector('form');
+      const toast = document.getElementById('form-toast');
+      if (!form || !toast) return;
+
+      function showToast(message, type='success', timeout=2500){
+        toast.textContent = message;
+        toast.classList.remove('success','info');
+        toast.classList.add(type);
+        toast.classList.add('show');
+        if (timeout>0){
+          setTimeout(()=>{ toast.classList.remove('show'); }, timeout);
+        }
+      }
+
+      form.addEventListener('submit', function(e){
+        // optimistic immediate feedback: show a small success toast and disable submit
+        const submit = form.querySelector('[type=submit]');
+        if (submit) submit.disabled = true;
+        showToast('Funcionário salvo com sucesso', 'success', 3000);
+      });
+    })();
+  </script>
+
+</body>
+</html>

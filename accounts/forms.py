@@ -16,12 +16,19 @@ User = get_user_model()
 class FuncionarioForm(forms.ModelForm):
     """Form for Funcionario model"""
     
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Ensure address/contact fields are optional at the form level
+        for f in ('telefone', 'celular', 'cep', 'endereco', 'numero', 'complemento', 'bairro', 'cidade', 'estado'):
+            if f in self.fields:
+                self.fields[f].required = False
+    
     class Meta:
         model = Funcionario
         fields = [
             'nome', 'rg', 'cpf', 'email', 'cargo', 'nivel_acesso',
             'telefone', 'celular', 'cep', 'endereco', 'numero',
-            'complemento', 'bairro', 'cidade', 'estado'
+            'complemento', 'bairro', 'cidade', 'estado', 'salario', 'data_admissao'
         ]
         widgets = {
             'nome': forms.TextInput(attrs={'class': 'form-control'}),
@@ -45,6 +52,9 @@ class FuncionarioForm(forms.ModelForm):
             'bairro': forms.TextInput(attrs={'class': 'form-control', 'id': 'bairro'}),
             'cidade': forms.TextInput(attrs={'class': 'form-control', 'id': 'cidade'}),
             'estado': forms.TextInput(attrs={'class': 'form-control', 'id': 'estado', 'maxlength': '2'}),
+            'salario': forms.NumberInput(attrs={'class': 'form-control'}),
+            'data_admissao': forms.DateInput(attrs={'class': 'form-control', 'type': 'date'}),
+
         }
 
 
@@ -61,7 +71,11 @@ class FuncionarioSearchForm(forms.Form):
 
 
 class FuncionarioCreateForm(FuncionarioForm):
-    """Form used to register a new employee and issue user credentials."""
+    """Form usado para cadastrar um funcionário e criar as credenciais do usuário.
+
+    Campos adicionais: username, password1, password2. Ao salvar, um objeto
+    User é criado e associado ao Funcionario.
+    """
 
     username = forms.CharField(
         label='Nome de Usuário',
@@ -71,7 +85,6 @@ class FuncionarioCreateForm(FuncionarioForm):
     password1 = forms.CharField(
         label='Senha',
         widget=forms.PasswordInput(attrs={'class': 'form-control'}),
-        help_text=password_validators_help_text_html(),
     )
     password2 = forms.CharField(
         label='Confirmar Senha',
@@ -79,8 +92,8 @@ class FuncionarioCreateForm(FuncionarioForm):
     )
 
     def clean_username(self):
-        username = self.cleaned_data['username']
-        if User.objects.filter(username=username).exists():
+        username = self.cleaned_data.get('username')
+        if username and User.objects.filter(username=username).exists():
             raise forms.ValidationError('Este nome de usuário já está em uso.')
         return username
 
@@ -93,22 +106,23 @@ class FuncionarioCreateForm(FuncionarioForm):
             self.add_error('password2', 'As senhas informadas não conferem.')
             return cleaned_data
 
-        if password1:
-            user_for_validation = User(
-                username=cleaned_data.get('username') or '',
-                email=cleaned_data.get('email') or ''
-            )
-            try:
-                validate_password(password1, user_for_validation)
-            except ValidationError as exc:
-                self.add_error('password1', exc)
-
+        # Do NOT run Django password strength validators here — accept any password
         return cleaned_data
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Make telefone optional because the UI uses 'celular' primarily
+        if 'telefone' in self.fields:
+            self.fields['telefone'].required = False
+        # Make address/contact fields optional as requested
+        for f in ('cep', 'endereco', 'numero', 'bairro', 'cidade', 'estado', 'complemento', 'celular'):
+            if f in self.fields:
+                self.fields[f].required = False
 
     def save(self, commit=True):
         funcionario = super().save(commit=False)
-        username = self.cleaned_data['username']
-        password = self.cleaned_data['password1']
+        username = self.cleaned_data.get('username')
+        password = self.cleaned_data.get('password1')
 
         user = User(
             username=username,
@@ -130,11 +144,18 @@ class FuncionarioCreateForm(FuncionarioForm):
 
 
 class FuncionarioUpdateForm(FuncionarioForm):
-    """Form used to maintain employee data and linked user account."""
+    """Form usado para atualizar dados do funcionário e gerenciar usuário linkado.
+
+    Se o funcionário não possuir usuário associado, o formulário pode criar
+    um usuário com senha gerada automaticamente (mostrando a senha no retorno
+    via attribute `generated_password`). Também permite atualizar o username
+    quando houver usuário vinculado.
+    """
 
     username = forms.CharField(
         label='Nome de Usuário',
         max_length=150,
+        required=False,
         widget=forms.TextInput(attrs={'class': 'form-control'})
     )
 
@@ -145,23 +166,24 @@ class FuncionarioUpdateForm(FuncionarioForm):
             self.fields['username'].initial = user.username
 
     def clean_username(self):
-        username = self.cleaned_data['username']
+        username = self.cleaned_data.get('username')
         user = getattr(self.instance, 'user', None)
         existing = User.objects.filter(username=username)
         if user:
             existing = existing.exclude(pk=user.pk)
-        if existing.exists():
+        if username and existing.exists():
             raise forms.ValidationError('Este nome de usuário já está em uso.')
         return username
 
     def save(self, commit=True):
         funcionario = super().save(commit=False)
-        username = self.cleaned_data['username']
+        username = self.cleaned_data.get('username')
 
         user = getattr(funcionario, 'user', None)
         generated_password = None
 
-        if user is None:
+        if user is None and username:
+            # cria um usuário com senha aleatória se username informado
             generated_password = User.objects.make_random_password(length=12)
             user = User(
                 username=username,
@@ -171,15 +193,16 @@ class FuncionarioUpdateForm(FuncionarioForm):
                 is_active=True,
             )
             user.set_password(generated_password)
-        else:
+        elif user is not None and username:
             user.username = username
             user.email = funcionario.email
             user.first_name = funcionario.nome
             user.is_staff = funcionario.nivel_acesso == 'Administrador'
 
         if commit:
-            user.save()
-            funcionario.user = user
+            if user is not None:
+                user.save()
+                funcionario.user = user
             funcionario.save()
         else:
             funcionario.user = user

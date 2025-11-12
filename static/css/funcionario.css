@@ -1,0 +1,200 @@
+/* ======== Estilo Geral ======== */
+body {
+  font-family: 'Poppins', sans-serif;
+  background-color: #fafafa;
+  color: #333;
+  margin: 0;
+  padding: 40px;
+}
+
+.card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 40px 50px;
+  margin: 0 auto;
+  max-width: 900px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 25px 35px;
+}
+
+/* Ensure each grid cell aligns label and input consistently (vertical stack) */
+.form-grid > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 6px;
+}
+
+@media (max-width: 768px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+label {
+  font-weight: 500;
+  color: #4d4b4b;
+  display: block;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+
+input,
+select {
+  width: 100%;
+  padding: 14px 16px;
+  border: solid rgba(218, 216, 216, 0.822) 1px;
+  border-radius: 12px;
+  font-size: 15px;
+  background-color: #f8f7f7;
+  outline: none;
+  transition: all 0.3s ease;
+  box-sizing: border-box;
+}
+
+input:focus,
+select:focus {
+  background-color: #f8f5ff;
+  box-shadow: 0 0 0 3px rgba(131, 56, 252, 0.06);
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-start;
+  gap: 15px;
+  margin-top: 10px;
+}
+
+button,
+.btn {
+  border: none;
+  border-radius: 10px;
+  padding: 12px 30px;
+  font-weight: 600;
+  cursor: pointer;
+  font-size: 15px;
+  transition: all 0.3s ease;
+  text-decoration: none; 
+}
+
+.btn-primary {
+  background:#7b2ff7;
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background: linear-gradient(90deg, #6922db, #8a4cf1);
+}
+
+.form-actions .btn-secondary {
+  background: rgba(255, 255, 255, 0.95);
+  color: #b61f1f;
+  border: solid #880707 1px;
+}
+
+.btn-edit {
+  background:#7b2ff7;
+  color: #fff;
+  border-radius: 10px;
+  padding: 10px 22px;
+  font-weight: 600;
+}
+
+.btn-danger {
+  background-color: #fff;
+  color: #e03e3e;
+  border: 1px solid #e03e3e;
+}
+
+.btn-danger:hover {
+  background-color: #e03e3e;
+  color: #fff;
+}
+
+/* ======== Tabela e listagem ======== */
+.card table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+
+.card thead th {
+  text-align: left;
+  font-weight: 600;
+  color: #444;
+  padding: 16px 24px;
+  background: transparent;
+}
+
+.card tbody td {
+  padding: 16px 24px;
+  vertical-align: middle;
+  color: #333;
+  border-bottom: 1px solid rgba(0,0,0,0.04);
+}
+
+/* NOTE: avoid adding extra left padding on subsequent tds (causes header misalignment).
+  Column spacing is handled by uniform cell padding above. */
+.card tbody td + td { padding-left: 12px; }
+
+.table-actions { white-space: nowrap; }
+
+/* botões na listagem, visual mais refinado */
+.row-actions { display: flex; gap: 8px; align-items: center; }
+.row-actions .btn {
+  font-size: 0.78rem;
+  padding: 4px 8px;
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(16,24,40,0.04);
+  transition: transform 0.08s ease, box-shadow 0.12s ease;
+  background: #6f2ff7;
+  color: #fff;
+  border: none;
+}
+.row-actions .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(16,24,40,0.10); background: #5a21d1; }
+
+/* For cases where a specific danger style is needed, keep a subtle variant */
+.row-actions .btn-danger { background: #7b2ff7; color: #fff; border: none; }
+.row-actions .btn-danger:hover { background: #5a21d1; }
+
+/* busca input */
+.search-input { margin-bottom: 15px; padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(0,0,0,0.08); }
+
+@media (max-width: 768px) {
+  .card tbody td { padding: 10px 12px; }
+  .form-grid { gap: 18px 18px; }
+}
+
+/* Discrete toast for inline feedback on form submit */
+.toast-discreet {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  background: rgba(111,47,247,0.95);
+  color: #fff;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  box-shadow: 0 6px 20px rgba(16,24,40,0.12);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 180ms ease, transform 180ms ease;
+  z-index: 1050;
+}
+.toast-discreet.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+.toast-discreet.success { background: linear-gradient(90deg,#7b2ff7,#5a21d1); }
+.toast-discreet.info { background: rgba(0,0,0,0.7); }

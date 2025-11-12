@@ -12,5 +12,6 @@ urlpatterns = [
     path('alterar-senha/', views.AccountPasswordChangeView.as_view(), name='password_change'),
     path('alterar-senha/concluido/', views.AccountPasswordChangeDoneView.as_view(), name='password_change_done'),
     path('register/', views.register, name='register'),
+    path('recuperar-senha/', views.password_recover, name='password_recover'),
     
 ]

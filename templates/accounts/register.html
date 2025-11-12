@@ -95,7 +95,11 @@
 
       <p class="login-text">
         Já tem uma conta?
-        <a href="{% url 'core:login' %}">Faça login</a>
+        <a href="{% url 'core:login' %}?force=1">Faça login</a>
+      </p>
+      <p class="login-text">
+        Esqueceu a senha?
+        <a href="{% url 'accounts:password_recover' %}">Recuperar senha por e-mail</a>
       </p>
     </div>
   </div>
